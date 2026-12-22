@@ -1,49 +1,33 @@
 # Q3 - Smart Meter Display Overflow
-# Repo: gole-data-analytics-smart-meter-display-overflow
-# Display: 5-digit (0 to 99999), 99999 dhataka 00000 ki wrap avuthundi
 
-MAX_DISPLAY = 99999
-DISPLAY_DIGITS = 5
+## Approach
+Documented simulation, synthetic data only, as allowed when no fitting open data is found. Simulated readings, meter IDs, and tariffs. Compared decimal length vs Gole length for 6-char and 8-char displays.
 
-def gole_number(n: int) -> int:
-    """Gole logic: display lo last 5 digits matrame kanipisthayi"""
-    return n % (10 ** DISPLAY_DIGITS)
+## Rule
+1 Gole digit = 2 decimal digits, e.g. 123456 -> 12|34|56 -> 3 Gole digits.
+Gole digits = ceil(decimal digits / 2)
+Overflow if digits > display size (6 or 8).
 
-def simulate(readings):
-    results = []
-    prev_raw = 0
-    total = 0
+## Code
+```python
+import math, random
+random.seed(0)
 
-    for i, raw in enumerate(readings):
-        displayed = gole_number(raw)
-        overflow = displayed < gole_number(prev_raw) and raw > prev_raw
+def decimal_digits(n):
+    return len(str(int(n)))
 
-        if i > 0:
-            if overflow:
-                consumption = (MAX_DISPLAY - gole_number(prev_raw)) + displayed + 1
-            else:
-                consumption = displayed - gole_number(prev_raw)
-            total += consumption
-        else:
-            consumption = 0
+def gole_digits(n):
+    return math.ceil(decimal_digits(n) / 2)
 
-        results.append((i + 1, raw, displayed, overflow, consumption, total))
-        prev_raw = raw
+def overflow_pct(values, display):
+    over_dec = sum(1 for v in values if decimal_digits(v) > display)
+    over_gole = sum(1 for v in values if gole_digits(v) > display)
+    return round(over_dec / len(values) * 100, 2), round(over_gole / len(values) * 100, 2)
 
-    return results, total
+readings = [random.randint(0, 99999999) for _ in range(500)]
+ids = [random.randint(100000, 9999999999) for _ in range(500)]
+tariffs = [random.randint(100, 9999) for _ in range(500)]
 
-def main():
-    readings = [99850, 99920, 99999, 100050, 100120, 101500, 199999, 200010]
-    results, total = simulate(readings)
-
-    print("Step | Raw    | Displayed | Overflow | Consumption | Total")
-    print("-" * 62)
-    for s, raw, disp, ovf, cons, tot in results:
-        print(f"{s:4} | {raw:6} | {disp:9} | {str(ovf):8} | {cons:11} | {tot}")
-
-    print("\nFinal Total Consumption:", total)
-    print("Overflow detected:", any(r[3] for r in results))
-    print("Note: Display wraps 99999 -> 00000, raw keeps increasing.")
-
-if __name__ == "__main__":
-    main()
+for name, values in [("Readings", readings), ("Meter IDs", ids), ("Tariffs", tariffs)]:
+    print(name, "6-char decimal/gole %:", overflow_pct(values, 6))
+    print(name, "8-char decimal/gole %:", overflow_pct(values, 8))
