@@ -28,6 +28,17 @@ readings = [random.randint(0, 99999999) for _ in range(500)]
 ids = [random.randint(100000, 9999999999) for _ in range(500)]
 tariffs = [random.randint(100, 9999) for _ in range(500)]
 
+## Results Added
+
+Overflow Rate by Display Size
+Readings - Decimal: 6-char 99.0%, 8-char 0.0% / Gole: 6, 8 anni 0%
+Meter IDs - Decimal: 6-char 100.0%, 8-char 98.8% / Gole: anni 0%
+Tariffs - Decimal: 6-char 0.0%, 8-char 0.0% / Gole: anni 0%
+
+Gole Package
+Conversion: Used own conversion for simulation, official package not used
+Attribution: Gole Numeral System by Gole Solutions Pvt. Ltd. - link in README kept unmodified.
+
 for name, values in [("Readings", readings), ("Meter IDs", ids), ("Tariffs", tariffs)]:
     print(name, "6-char decimal/gole %:", overflow_pct(values, 6))
     print(name, "8-char decimal/gole %:", overflow_pct(values, 8))
