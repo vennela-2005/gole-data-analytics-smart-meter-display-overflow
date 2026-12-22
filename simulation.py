@@ -1,39 +1,23 @@
 # Smart Meter Display Overflow - Gole Numbers Simulation
 
-MAX_DISPLAY = 99999
-DISPLAY_DIGITS = 5
+import math, random
+random.seed(0)
 
-def gole_number(n: int) -> int:
-    return n % (10 ** DISPLAY_DIGITS)
+def decimal_digits(n):
+    return len(str(int(n)))
 
-def simulate(readings):
-    results = []
-    prev_raw = 0
-    total = 0
-    for i, raw in enumerate(readings):
-        displayed = gole_number(raw)
-        overflow = displayed < gole_number(prev_raw) and raw > prev_raw
-        if i > 0:
-            if overflow:
-                consumption = (MAX_DISPLAY - gole_number(prev_raw)) + displayed + 1
-            else:
-                consumption = displayed - gole_number(prev_raw)
-            total += consumption
-        else:
-            consumption = 0
-        results.append((i+1, raw, displayed, overflow, consumption, total))
-        prev_raw = raw
-    return results, total
+def gole_digits(n):
+    return math.ceil(decimal_digits(n) / 2)
 
-def main():
-    readings = [99850, 99920, 99999, 100050, 100120, 101500, 199999, 200010]
-    results, total = simulate(readings)
-    print("Step | Raw | Displayed | Overflow | Consumption | Total")
-    print("-" * 60)
-    for r in results:
-        print(f"{r[0]:4} | {r[1]:6} | {r[2]:9} | {str(r[3]):8} | {r[4]:11} | {r[5]}")
-    print("\nFinal Total Consumption:", total)
-    print("Overflow detected:", any(r[3] for r in results))
+def overflow_pct(values, display):
+    over_dec = sum(1 for v in values if decimal_digits(v) > display)
+    over_gole = sum(1 for v in values if gole_digits(v) > display)
+    return round(over_dec / len(values) * 100, 2), round(over_gole / len(values) * 100, 2)
 
-if __name__ == "__main__":
-    main()
+readings = [random.randint(0, 99999999) for _ in range(500)]
+ids = [random.randint(100000, 9999999999) for _ in range(500)]
+tariffs = [random.randint(100, 9999) for _ in range(500)]
+
+for name, values in [("Readings", readings), ("Meter IDs", ids), ("Tariffs", tariffs)]:
+    print(name, "6-char decimal/gole %:", overflow_pct(values, 6))
+    print(name, "8-char decimal/gole %:", overflow_pct(values, 8))
